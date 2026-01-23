@@ -1,6 +1,6 @@
 use num_enum::{IntoPrimitive, TryFromPrimitive};
 
-use crate::internals::{EdsDataType, EdsGetPropertyData, EdsGetPropertySize, EdsSize, EdsVoid};
+use crate::internals::{EdsDataType, EdsGetPropertyData, EdsGetPropertySize, EdsVoid};
 
 pub type EdsResult<T> = Result<T, EdsError>;
 
@@ -231,6 +231,72 @@ pub trait CameraProperty {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TryFromPrimitive, IntoPrimitive)]
+#[repr(i32)]
+pub enum StreamAccess {
+    Read = crate::internals::EdsAccess::kEdsAccess_Read as i32,
+    Write = crate::internals::EdsAccess::kEdsAccess_Write as i32,
+    ReadWrite = crate::internals::EdsAccess::kEdsAccess_ReadWrite as i32,
+    Error = crate::internals::EdsAccess::kEdsAccess_Error as i32,
+}
+
+impl From<StreamAccess> for crate::internals::EdsAccess {
+    fn from(val: StreamAccess) -> Self {
+        match val {
+            StreamAccess::Read => crate::internals::EdsAccess::kEdsAccess_Read,
+            StreamAccess::Write => crate::internals::EdsAccess::kEdsAccess_Write,
+            StreamAccess::ReadWrite => crate::internals::EdsAccess::kEdsAccess_ReadWrite,
+            StreamAccess::Error => crate::internals::EdsAccess::kEdsAccess_Error,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TryFromPrimitive, IntoPrimitive)]
+#[repr(i32)]
+pub enum SeekOrigin {
+    Cur = crate::internals::EdsSeekOrigin::kEdsSeek_Cur as i32,
+    Begin = crate::internals::EdsSeekOrigin::kEdsSeek_Begin as i32,
+    End = crate::internals::EdsSeekOrigin::kEdsSeek_End as i32,
+}
+
+impl From<SeekOrigin> for crate::internals::EdsSeekOrigin {
+    fn from(val: SeekOrigin) -> Self {
+        match val {
+            SeekOrigin::Cur => crate::internals::EdsSeekOrigin::kEdsSeek_Cur,
+            SeekOrigin::Begin => crate::internals::EdsSeekOrigin::kEdsSeek_Begin,
+            SeekOrigin::End => crate::internals::EdsSeekOrigin::kEdsSeek_End,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TryFromPrimitive, IntoPrimitive)]
+#[repr(i32)]
+pub enum FileCreateDisposition {
+    CreateNew =
+        crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_CreateNew as i32,
+    CreateAlways =
+        crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_CreateAlways as i32,
+    OpenExisting =
+        crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_OpenExisting as i32,
+    OpenAlways =
+        crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_OpenAlways as i32,
+    TruncateExsisting =
+        crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_TruncateExsisting
+            as i32,
+}
+
+impl From<FileCreateDisposition> for crate::internals::EdsFileCreateDisposition {
+    fn from(val: FileCreateDisposition) -> Self {
+        match val {
+            FileCreateDisposition::CreateNew => crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_CreateNew,
+            FileCreateDisposition::CreateAlways => crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_CreateAlways,
+            FileCreateDisposition::OpenExisting => crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_OpenExisting,
+            FileCreateDisposition::OpenAlways => crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_OpenAlways,
+            FileCreateDisposition::TruncateExsisting => crate::internals::EdsFileCreateDisposition::kEdsFileCreateDisposition_TruncateExsisting,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TryFromPrimitive, IntoPrimitive)]
 #[repr(u32)]
 pub enum CameraCommand {
     TakePicture = crate::internals::kEdsCameraCommand_TakePicture,
@@ -390,5 +456,120 @@ impl EdsTypedProperty for String {
 
             Ok(String::from_utf8_lossy(&buffer).into_owned())
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TryFromPrimitive, IntoPrimitive)]
+#[repr(u32)]
+pub enum CameraStatusCommand {
+    UILock = crate::internals::kEdsCameraStatusCommand_UILock,
+    UIUnLock = crate::internals::kEdsCameraStatusCommand_UIUnLock,
+    EnterDirectTransfer = crate::internals::kEdsCameraStatusCommand_EnterDirectTransfer,
+    ExitDirectTransfer = crate::internals::kEdsCameraStatusCommand_ExitDirectTransfer,
+}
+
+/// Controls where captured images are saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TryFromPrimitive, IntoPrimitive)]
+#[repr(u32)]
+pub enum SaveTo {
+    /// Save to camera's memory card only.
+    Camera = 1,
+    /// Save to host computer only.
+    Host = 2,
+    /// Save to both camera and host.
+    Both = 3,
+}
+
+impl CameraProperty for SaveTo {
+    fn to_u32(&self) -> u32 {
+        (*self).into()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Capacity {
+    pub number_of_free_clusters: i32,
+    pub bytes_per_sector: i32,
+    pub reset: bool,
+}
+
+impl From<Capacity> for crate::internals::EdsCapacity {
+    fn from(val: Capacity) -> Self {
+        crate::internals::EdsCapacity {
+            numberOfFreeClusters: val.number_of_free_clusters,
+            bytesPerSector: val.bytes_per_sector,
+            reset: if val.reset { 1 } else { 0 },
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct EvfImage {
+    pub(crate) handle: crate::internals::EdsEvfImageRef,
+}
+
+impl Drop for EvfImage {
+    fn drop(&mut self) {
+        unsafe {
+            crate::internals::EdsRelease(self.handle);
+        }
+    }
+}
+
+impl EvfImage {
+    pub fn new(handle: crate::internals::EdsEvfImageRef) -> Self {
+        Self { handle }
+    }
+
+    pub fn as_raw(&self) -> crate::internals::EdsEvfImageRef {
+        self.handle
+    }
+
+    pub fn create(stream: &crate::Stream) -> EdsResult<Self> {
+        use crate::internals::EdsCreateEvfImageRef;
+        unsafe {
+            let mut evf_image_ref = std::ptr::null_mut();
+            let err = EdsCreateEvfImageRef(stream.as_raw(), &mut evf_image_ref);
+            if err != EdsErrorType::ErrOk.into() {
+                return Err(EdsError::from(err));
+            }
+            Ok(Self::new(evf_image_ref))
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FramePoint {
+    pub x: i32,
+    pub y: i32,
+}
+
+impl FramePoint {
+    pub fn new(x: i32, y: i32) -> Self {
+        Self { x, y }
+    }
+}
+
+/// Wrapper for EDSDK flash setting reference.
+#[derive(Debug)]
+pub struct FlashRef {
+    pub(crate) handle: crate::internals::EdsFlashRef,
+}
+
+impl Drop for FlashRef {
+    fn drop(&mut self) {
+        unsafe {
+            crate::internals::EdsRelease(self.handle);
+        }
+    }
+}
+
+impl FlashRef {
+    pub fn new(handle: crate::internals::EdsFlashRef) -> Self {
+        Self { handle }
+    }
+
+    pub fn as_raw(&self) -> crate::internals::EdsFlashRef {
+        self.handle
     }
 }

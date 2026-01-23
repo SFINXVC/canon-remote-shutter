@@ -2,7 +2,7 @@ use std::sync::OnceLock;
 
 use crate::{
     CameraList,
-    internals::{EdsCameraListRef, EdsGetCameraList},
+    internals::{EdsCameraListRef, EdsGetCameraList, EdsGetEvent},
     types::{EdsError, EdsErrorType, EdsResult},
 };
 
@@ -46,6 +46,20 @@ impl Eds {
             CameraList::new(hdl)
         };
         Ok(result)
+    }
+
+    /// Pumps the EDSDK event queue.
+    ///
+    /// This must be called periodically (e.g., in a loop) to receive
+    /// callbacks for object, property, and state events on Windows.
+    pub fn get_event(&self) -> EdsResult<()> {
+        unsafe {
+            let err = EdsGetEvent();
+            if err != EdsErrorType::ErrOk.into() {
+                return Err(EdsError::from(err));
+            }
+        }
+        Ok(())
     }
 }
 

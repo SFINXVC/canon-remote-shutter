@@ -8,9 +8,15 @@ pub(crate) mod internals {
 }
 
 pub(crate) mod camera;
+pub(crate) mod directory;
 pub(crate) mod eds;
+pub(crate) mod events;
+pub(crate) mod stream;
 pub(crate) mod types;
 
 pub use camera::*;
+pub use directory::*;
 pub use eds::*;
+pub use events::*;
+pub use stream::*;
 pub use types::*;
